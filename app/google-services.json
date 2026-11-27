@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "495731889621",
+    "project_id": "pokemonfantasy-94251",
+    "storage_bucket": "pokemonfantasy-94251.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:495731889621:android:798ac3a39d7e195f9a595c",
+        "android_client_info": {
+          "package_name": "com.example.pokemonfantasy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAYMQ36TjWhiTj1yz6ocIdnpbFoShlhMA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

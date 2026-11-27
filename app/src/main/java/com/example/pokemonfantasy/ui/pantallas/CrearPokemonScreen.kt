@@ -35,11 +35,9 @@ fun CrearPokemonScreen(
     var imagenTipoSeleccionada by remember { mutableIntStateOf(Tipos[6]) }
     var rivalLucha by remember { mutableStateOf("") }
 
-    // Checkboxes para múltiples posiciones
     val rolesDisponibles = listOf("Atacante", "Defensor", "Apoyo", "Velocista", "Equilibrado")
     val rolesSeleccionados = remember { mutableStateListOf("Atacante") }
 
-    // Fecha y DatePickerDialog de Material 3
     var fecha by remember {
         mutableStateOf(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()))
     }
@@ -241,6 +239,7 @@ fun CrearPokemonScreen(
                             imagenTipoRes = imagenTipoSeleccionada
                         )
                         onPokemonCreated(nuevoPokemon)
+
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

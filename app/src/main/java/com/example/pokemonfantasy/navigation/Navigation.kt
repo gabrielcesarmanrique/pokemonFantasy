@@ -25,7 +25,6 @@ fun GrafoNavegacion() {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         entryProvider = entryProvider {
-            // 1. Pantalla de Lista
             entry<Keys.Lista> {
                 Lista_Pokemon(
                     pokemons = pokemons,
@@ -36,7 +35,6 @@ fun GrafoNavegacion() {
                     }
                 )
             }
-            // 2. Pantalla de Crear
             entry<Keys.Crear> {
                 CrearPokemonScreen(
                     onPokemonCreated = { nuevoPokemon ->
@@ -46,7 +44,6 @@ fun GrafoNavegacion() {
                     onBack = { backStack.removeLastOrNull() }
                 )
             }
-            // 3. Pantalla de Detalle
             entry<Keys.Detalle> { entryItem ->
                 val pokemonId = entryItem.pokemonId
                 val pokemonSeleccionado = pokemons.find { it.id == pokemonId } ?: pokemons.first()
