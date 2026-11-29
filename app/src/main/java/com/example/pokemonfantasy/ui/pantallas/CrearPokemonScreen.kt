@@ -1,11 +1,8 @@
 package com.example.pokemonfantasy.ui.pantallas
 
 import android.widget.Toast
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,10 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.pokemonfantasy.data.Pokemon
-import com.example.pokemonfantasy.data.Tipos
+import com.example.pokemonfantasy.shared.PokemonViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,21 +22,30 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrearPokemonScreen(
+    pokemonViewModel: PokemonViewModel,
     onPokemonCreated: (Pokemon) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val pokemonAEditar = pokemonViewModel.pokemonAEditar
+    val esEdicion = pokemonAEditar != null
 
     var nombre by remember { mutableStateOf("") }
-    var imagenTipoSeleccionada by remember { mutableIntStateOf(Tipos[6]) }
+    var tipoPokemon by remember { mutableStateOf("Selecciona Tipo") }
+    var urlImagenText by remember { mutableStateOf("") }
     var rivalLucha by remember { mutableStateOf("") }
+    var fecha by remember { mutableStateOf(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())) }
+
+    var menuDesplegado by remember { mutableStateOf(false) }
+    val listadoTipos = listOf(
+        "Fuego", "Agua", "Planta", "Eléctrico", "Acero", "Bicho",
+        "Dragón", "Fantasma", "Hada", "Hielo", "Lucha", "Normal",
+        "Oscuro", "Psíquico", "Roca", "Tierra", "Veneno", "Volador"
+    )
 
     val rolesDisponibles = listOf("Atacante", "Defensor", "Apoyo", "Velocista", "Equilibrado")
     val rolesSeleccionados = remember { mutableStateListOf("Atacante") }
 
-    var fecha by remember {
-        mutableStateOf(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()))
-    }
     var showDatePicker by remember { mutableStateOf(false) }
     val dateFormatter = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
 
@@ -50,6 +55,25 @@ fun CrearPokemonScreen(
     var atEsp by remember { mutableFloatStateOf(50f) }
     var defEsp by remember { mutableFloatStateOf(50f) }
     var velocidad by remember { mutableFloatStateOf(50f) }
+
+    // NUEVO: LaunchedEffect rellena el formulario de forma segura solo si venimos de Edición
+    LaunchedEffect(pokemonAEditar) {
+        if (pokemonAEditar != null) {
+            nombre = pokemonAEditar.nombre
+            tipoPokemon = pokemonAEditar.tipo
+            urlImagenText = pokemonAEditar.urlImagen
+            rivalLucha = pokemonAEditar.rival
+            fecha = pokemonAEditar.fecha
+            ps = pokemonAEditar.ps.toFloat()
+            ataque = pokemonAEditar.ataque.toFloat()
+            defensa = pokemonAEditar.defensa.toFloat()
+            atEsp = pokemonAEditar.atEsp.toFloat()
+            defEsp = pokemonAEditar.defEsp.toFloat()
+            velocidad = pokemonAEditar.velocidad.toFloat()
+            rolesSeleccionados.clear()
+            rolesSeleccionados.addAll(pokemonAEditar.posicion.split(", "))
+        }
+    }
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState()
@@ -63,27 +87,19 @@ fun CrearPokemonScreen(
                         }
                         showDatePicker = false
                     }
-                ) {
-                    Text("OK")
-                }
+                ) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancelar")
-                }
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
             }
-        ) {
-            DatePicker(state = datePickerState)
-        }
+        ) { DatePicker(state = datePickerState) }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Crear Nuevo Pokémon") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Atrás") }
-                }
+                title = { Text(if (esEdicion) "Modificar Pokémon" else "Crear Nuevo Pokémon") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Atrás") } }
             )
         }
     ) { paddingValues ->
@@ -100,40 +116,41 @@ fun CrearPokemonScreen(
                 onValueChange = { nombre = it },
                 label = { Text("Nombre del Pokémon *") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
             )
 
-            Text("Selecciona el Tipo / Elemento:", style = MaterialTheme.typography.titleSmall)
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(Tipos) { recursoId ->
-                    val nombreTipoStr = try {
-                        context.resources.getResourceEntryName(recursoId)
-                    } catch (e: Exception) {
-                        "desconocido"
-                    }
-
-                    val isSelected = imagenTipoSeleccionada == recursoId
-                    Surface(
-                        tonalElevation = if (isSelected) 8.dp else 2.dp,
-                        shape = MaterialTheme.shapes.small,
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.clickable {
-                            imagenTipoSeleccionada = recursoId
-                        }
-                    ) {
-                        Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(id = recursoId),
-                                contentDescription = nombreTipoStr,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
+            Text("Selecciona el Tipo / Elemento *", style = MaterialTheme.typography.titleSmall)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { menuDesplegado = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = tipoPokemon)
+                }
+                DropdownMenu(
+                    expanded = menuDesplegado,
+                    onDismissRequest = { menuDesplegado = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    listadoTipos.forEach { tipoItem ->
+                        DropdownMenuItem(
+                            text = { Text(text = tipoItem) },
+                            onClick = {
+                                tipoPokemon = tipoItem
+                                menuDesplegado = false
+                            }
+                        )
                     }
                 }
             }
+
+            OutlinedTextField(
+                value = urlImagenText,
+                onValueChange = { urlImagenText = it },
+                label = { Text("URL de la imagen (Opcional, se autogenera si se deja vacío)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
 
             Text("Selecciona Posiciones (al menos una):", style = MaterialTheme.typography.titleSmall)
             rolesDisponibles.forEach { rol ->
@@ -142,11 +159,7 @@ fun CrearPokemonScreen(
                         .fillMaxWidth()
                         .clickable {
                             if (rolesSeleccionados.contains(rol)) {
-                                if (rolesSeleccionados.size > 1) {
-                                    rolesSeleccionados.remove(rol)
-                                } else {
-                                    Toast.makeText(context, "Debes seleccionar al menos una posición", Toast.LENGTH_SHORT).show()
-                                }
+                                if (rolesSeleccionados.size > 1) rolesSeleccionados.remove(rol)
                             } else {
                                 rolesSeleccionados.add(rol)
                             }
@@ -172,7 +185,6 @@ fun CrearPokemonScreen(
             }
 
             Text("Estadísticas Base:", style = MaterialTheme.typography.titleMedium)
-
             StatSlider(label = "PS: ${ps.toInt()}", value = ps) { ps = it }
             StatSlider(label = "Ataque: ${ataque.toInt()}", value = ataque) { ataque = it }
             StatSlider(label = "Defensa: ${defensa.toInt()}", value = defensa) { defensa = it }
@@ -210,23 +222,23 @@ fun CrearPokemonScreen(
                 onClick = {
                     if (nombre.isBlank()) {
                         Toast.makeText(context, "El nombre no puede estar vacío", Toast.LENGTH_SHORT).show()
-                    } else if (rolesSeleccionados.isEmpty()) {
-                        Toast.makeText(context, "Debes seleccionar al menos una posición", Toast.LENGTH_SHORT).show()
+                    } else if (tipoPokemon == "Selecciona Tipo") {
+                        Toast.makeText(context, "Por favor, selecciona un tipo", Toast.LENGTH_SHORT).show()
                     } else if (rivalLucha.isBlank()) {
-                        Toast.makeText(context, "El campo contra quién luchó no puede estar vacío", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "El campo rival no puede estar vacío", Toast.LENGTH_SHORT).show()
                     } else {
-                        val tipoFinal = try {
-                            context.resources.getResourceEntryName(imagenTipoSeleccionada)
-                        } catch (e: Exception) {
-                            "normal"
-                        }
-
                         val posicionesStr = rolesSeleccionados.joinToString(", ")
-
-                        val nuevoPokemon = Pokemon(
-                            id = (0..100000).random(),
-                            nombre = nombre.trim(),
-                            tipo = tipoFinal,
+                        val nombreLimpio = nombre.trim()
+                        val urlFinal = if (urlImagenText.isBlank()) {
+                            "https://img.pokemondb.net/sprites/home/normal/${nombre.lowercase()}.png"
+                        } else {
+                            urlImagenText.trim()
+                        }
+                        val idFinal = if (pokemonAEditar != null) pokemonAEditar.id else (0..100000).random()
+                        val pokemonSalvado = Pokemon(
+                            id = idFinal,
+                            nombre = nombreLimpio,
+                            tipo = tipoPokemon.lowercase(),
                             ps = ps.toInt(),
                             ataque = ataque.toInt(),
                             defensa = defensa.toInt(),
@@ -236,20 +248,18 @@ fun CrearPokemonScreen(
                             posicion = posicionesStr,
                             rival = rivalLucha.trim(),
                             fecha = fecha,
-                            imagenTipoRes = imagenTipoSeleccionada
+                            urlImagen = urlFinal
                         )
-                        onPokemonCreated(nuevoPokemon)
-
+                        onPokemonCreated(pokemonSalvado)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Guardar Pokémon")
+                Text(if (esEdicion) "Guardar Cambios" else "Guardar Pokémon")
             }
         }
     }
 }
-
 @Composable
 fun StatSlider(label: String, value: Float, onValueChange: (Float) -> Unit) {
     Column {
